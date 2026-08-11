@@ -1,0 +1,5 @@
+$TTL 86400
+@   IN  SOA ns1.test.web. admin.test.web. ( 2026080901 3600 1800 604800 86400 )
+@   IN  NS  ns1.test.web.
+ns1 IN  A   10.89.20.150
+www IN  A   10.89.50.200

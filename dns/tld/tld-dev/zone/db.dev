@@ -1,8 +1,14 @@
 $TTL 86400
-@   IN  SOA ns1.dns.dev. admin.dns.dev. ( 2026080301 3600 1800 604800 86400 )
-@   IN  NS  ns1.dns.dev.
-ns1.dns.dev. IN A 10.89.10.70
+@   IN  SOA ns1.nic.dev. hostmaster.nic.dev. (
+        1786467393 ; Serial
+        3600       ; Refresh
+        1800       ; Retry
+        604800     ; Expire
+        86400 )    ; Minimum TTL
 
-; Sample SLD Delegation
-lab.dev. IN NS ns1.lab.dev.
-ns1.lab.dev. IN A 10.89.70.10
+@   IN  NS  ns1.nic.dev.
+
+; Delegations for test.dev
+test.dev. IN NS ns1.test.dev.
+ns1.test.dev. IN A  10.89.20.150
+

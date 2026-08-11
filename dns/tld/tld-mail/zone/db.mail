@@ -1,8 +1,14 @@
 $TTL 86400
-@   IN  SOA ns1.dns.mail. admin.dns.mail. ( 2026080301 3600 1800 604800 86400 )
-@   IN  NS  ns1.dns.mail.
-ns1.dns.mail. IN A 10.89.10.60
+@   IN  SOA ns1.nic.mail. hostmaster.nic.mail. (
+        1786467394 ; Serial
+        3600       ; Refresh
+        1800       ; Retry
+        604800     ; Expire
+        86400 )    ; Minimum TTL
 
-; Sample SLD Delegation
-secure.mail. IN NS ns1.secure.mail.
-ns1.secure.mail. IN A 10.89.60.10
+@   IN  NS  ns1.nic.mail.
+
+; Delegations for test.mail
+test.mail. IN NS ns1.test.mail.
+ns1.test.mail. IN A  10.89.20.150
+

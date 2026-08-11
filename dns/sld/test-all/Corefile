@@ -1,0 +1,35 @@
+(common) {
+    log
+    errors
+}
+
+test.cloud. {
+    import common
+    file /etc/coredns/zone/db.test.cloud
+}
+
+test.dev. {
+    import common
+    file /etc/coredns/zone/db.test.dev
+}
+
+test.mail. {
+    import common
+    file /etc/coredns/zone/db.test.mail
+}
+
+test.shop. {
+    import common
+    file /etc/coredns/zone/db.test.shop
+}
+
+test.web. {
+    import common
+    file /etc/coredns/zone/db.test.web
+}
+
+test.x. {
+    import common
+    file /etc/coredns/zone/db.test.x
+}
+

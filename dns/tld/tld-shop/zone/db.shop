@@ -1,8 +1,14 @@
 $TTL 86400
-@   IN  SOA ns1.dns.shop. admin.dns.shop. ( 2026080301 3600 1800 604800 86400 )
-@   IN  NS  ns1.dns.shop.
-ns1.dns.shop. IN A 10.89.10.40
+@   IN  SOA ns1.nic.shop. hostmaster.nic.shop. (
+        1786467394 ; Serial
+        3600       ; Refresh
+        1800       ; Retry
+        604800     ; Expire
+        86400 )    ; Minimum TTL
 
-; Sample SLD Delegation
-store.shop. IN NS ns1.store.shop.
-ns1.store.shop. IN A 10.89.40.10
+@   IN  NS  ns1.nic.shop.
+
+; Delegations for test.shop
+test.shop. IN NS ns1.test.shop.
+ns1.test.shop. IN A  10.89.20.150
+
