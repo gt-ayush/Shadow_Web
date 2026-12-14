@@ -1,0 +1,27 @@
+# =============================================================================
+# Shadow_Web — REGISTRY API Image (Go)
+# =============================================================================
+# One image for the registry Go API. Mount source code at runtime.
+#
+#   podman run -d --name registry-api --ip 10.89.20.12 \
+#     -v ./registry/api:/app:z \
+#     -e DB_HOST=10.89.20.10 \
+#     -e DB_USER=registry_admin \
+#     -e DB_PASSWORD=secure_registry_password \
+#     -e DB_NAME=tld_registry \
+#     shadowweb/registry-api:latest
+# =============================================================================
+
+FROM docker.io/library/golang:1.22-alpine AS builder
+WORKDIR /app
+COPY go.mod ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -o /app/main main.go
+
+FROM docker.io/library/alpine:latest
+RUN apk --no-cache add ca-certificates
+WORKDIR /root/
+COPY --from=builder /app/main .
+EXPOSE 8080/tcp
+CMD ["./main"]
