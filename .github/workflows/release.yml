@@ -1,0 +1,67 @@
+name: Build and Publish Release Images
+
+on:
+  release:
+    types: [published]
+
+env:
+  REGISTRY: ghcr.io
+  REGISTRY_OWNER: ${{ github.repository_owner }}
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set git identity
+        run: |
+          git config user.name "gt-ayush"
+          git config user.email "gt-ayush@outlook.com"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract release tag
+        id: get_version
+        run: |
+          VERSION=${GITHUB_REF_NAME#refs/tags/}
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+
+      - name: Build all images with build-images.sh
+        run: |
+          chmod +x ./deploy/build-images.sh
+          ./deploy/build-images.sh all
+
+      - name: Publish images to GHCR
+        run: |
+          IMAGES=(
+            root-a root-b resolver-01
+            tld-x tld-web tld-shop tld-cloud tld-mail tld-dev
+            example-x shop-web shop-store cloud-cluster mail-secure dev-lab
+            registry-api registrar-api postgres redis
+          )
+          VERSION=${{ steps.get_version.outputs.version }}
+          for IMG in "${IMAGES[@]}"; do
+            ghcr_img="${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:${VERSION}"
+            docker tag "shadowweb/${IMG}:latest" "${ghcr_img}"
+            docker push "${ghcr_img}"
+            docker tag "shadowweb/${IMG}:latest" "${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:latest"
+            docker push "${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:latest"
+            echo "Published: ${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:${VERSION}"
+          done
+
+      - name: Show published images
+        run: |
+          echo "Published images for release ${{ steps.get_version.outputs.version }}"
+          echo "Registry: ${REGISTRY}/${REGISTRY_OWNER}/shadow-web/"
+          docker images --format "{{.Repository}}:{{.Tag}}" | grep "shadow-web/" || true
