@@ -12,3 +12,7 @@ $TTL 86400
 test.shop. IN NS ns1.test.shop.
 ns1.test.shop. IN A  10.89.20.150
 
+
+; Delegations for SLDs under .shop
+store.shop.  IN  NS  ns1.store.shop.
+ns1.store.shop.  IN  A  10.89.10.82
