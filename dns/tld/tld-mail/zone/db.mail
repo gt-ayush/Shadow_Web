@@ -12,3 +12,7 @@ $TTL 86400
 test.mail. IN NS ns1.test.mail.
 ns1.test.mail. IN A  10.89.20.150
 
+
+; Delegations for SLDs under .mail
+secure.mail.  IN  NS  ns1.secure.mail.
+ns1.secure.mail.  IN  A  10.89.10.84
