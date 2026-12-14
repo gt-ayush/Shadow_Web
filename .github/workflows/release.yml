@@ -10,7 +10,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  REGISTRY_OWNER: ${{ github.repository_owner }}
+  REGISTRY_OWNER: ${{ github.actor }}
 
 jobs:
   build-and-publish:
