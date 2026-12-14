@@ -1,0 +1,20 @@
+# =============================================================================
+# Shadow_Web — TLD DNS Image
+# =============================================================================
+# One image for ALL TLD servers (.x, .web, .shop, .cloud, .mail, .dev).
+# Run multiple containers with different Corefile/zone mounts:
+#
+#   podman run -d --name tld-x-01 --ip 10.89.10.20 \
+#     -v ./dns/tld/tld-x/Corefile:/etc/coredns/Corefile:ro \
+#     -v ./dns/tld/tld-x/zone:/etc/coredns/zone:ro \
+#     shadowweb/tld:latest -conf /etc/coredns/Corefile
+# =============================================================================
+
+FROM docker.io/coredns/coredns:latest
+
+LABEL org.shadowweb.role="tld-dns"
+LABEL org.shadowweb.description="TLD DNS server - run for any TLD (.x, .web, .shop, .cloud, .mail, .dev, ...)"
+
+EXPOSE 53/tcp 53/udp
+
+CMD ["-conf", "/etc/coredns/Corefile"]
