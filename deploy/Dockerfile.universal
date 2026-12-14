@@ -1,0 +1,60 @@
+# =============================================================================
+# Shadow_Web — Universal Container Dockerfile
+# =============================================================================
+# ONE image per service TYPE, not per instance.
+#
+# Build once, run many containers with different configs:
+#
+#   # CoreDNS image — runs root-a, root-b, all TLDs, all SLDs
+#   podman build -t shadowweb/coredns:latest \
+#     --build-arg SERVICE_TYPE=coredns \
+#     -f deploy/Dockerfile.universal .
+#
+#   # Unbound image — runs any recursive resolver
+#   podman build -t shadowweb/unbound:latest \
+#     --build-arg SERVICE_TYPE=unbound \
+#     -f deploy/Dockerfile.universal .
+#
+#   # Postgres image — runs any postgres instance
+#   podman build -t shadowweb/postgres:latest \
+#     --build-arg SERVICE_TYPE=postgres \
+#     -f deploy/Dockerfile.universal .
+#
+#   # Redis image — runs any redis instance
+#   podman build -t shadowweb/redis:latest \
+#     --build-arg SERVICE_TYPE=redis \
+#     -f deploy/Dockerfile.universal .
+#
+#   # Go API image — runs registry-api OR registrar-api (mount different source)
+#   podman build -t shadowweb/go-api:latest \
+#     --build-arg SERVICE_TYPE=go-api \
+#     -f deploy/Dockerfile.universal .
+#
+# Then run containers with different volumes/env for different domains/zones/roles.
+# Zero changes to existing source code.
+# =============================================================================
+
+ARG SERVICE_TYPE=coredns
+
+FROM docker.io/library/alpine:latest
+
+LABEL org.shadowweb.service-type="${SERVICE_TYPE}"
+
+# Install common tools based on service type
+RUN if [ "${SERVICE_TYPE}" = "coredns" ] || [ "${SERVICE_TYPE}" = "unbound" ]; then \
+        apk add --no-cache bind-tools ca-certificates; \
+    elif [ "${SERVICE_TYPE}" = "unbound" ]; then \
+        apk add --no-cache unbound bind-tools ca-certificates; \
+    elif [ "${SERVICE_TYPE}" = "go-api" ]; then \
+        apk add --no-cache ca-certificates; \
+    fi
+
+ENV SHADOWWEB_SERVICE_TYPE="${SERVICE_TYPE}"
+
+# Expose common ports (containers override at runtime)
+EXPOSE 53/tcp 53/udp 5432/tcp 6379/tcp 8080/tcp 9090/tcp
+
+WORKDIR /app
+
+# Default: print info and stay alive. Override with real entrypoint at runtime.
+CMD ["sh", "-c", "echo \"Shadow_Web ${SERVICE_TYPE} service ready\" && sleep infinity"]
