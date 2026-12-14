@@ -1,0 +1,15 @@
+# =============================================================================
+# Shadow_Web — REDIS Image
+# =============================================================================
+# One image for Redis. Run multiple instances:
+#
+#   podman run -d --name registry-redis --ip 10.89.20.11 \
+#     shadowweb/redis:latest
+# =============================================================================
+
+FROM docker.io/library/redis:7-alpine
+
+LABEL org.shadowweb.role="redis"
+LABEL org.shadowweb.description="Redis cache/queue - run for registry or any other service"
+
+EXPOSE 6379/tcp
