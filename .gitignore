@@ -80,3 +80,5 @@ volumes/
 node_modules/
 dist/
 build/
+
+graphify-out
