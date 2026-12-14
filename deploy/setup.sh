@@ -51,10 +51,22 @@ detect_tailscale_ip() {
 # Role definitions: role|image|dockerfile|network|subnet|default_ips|ports
 # -----------------------------------------------------------------------------
 declare -A ROLE_IMAGE=(
-  ["root"]="shadowweb/root:latest"
-  ["resolver"]="shadowweb/resolver:latest"
-  ["tld"]="shadowweb/tld:latest"
-  ["sld"]="shadowweb/sld:latest"
+  ["root-a"]="shadowweb/root-a:latest"
+  ["root-b"]="shadowweb/root-b:latest"
+  ["resolver-01"]="shadowweb/resolver-01:latest"
+  ["resolver-02"]="shadowweb/resolver-01:latest"
+  ["tld-x-01"]="shadowweb/tld-x:latest"
+  ["tld-web-01"]="shadowweb/tld-web:latest"
+  ["tld-shop-01"]="shadowweb/tld-shop:latest"
+  ["tld-cloud-01"]="shadowweb/tld-cloud:latest"
+  ["tld-mail-01"]="shadowweb/tld-mail:latest"
+  ["tld-dev-01"]="shadowweb/tld-dev:latest"
+  ["ns-example-x"]="shadowweb/example-x:latest"
+  ["ns-shop-web"]="shadowweb/shop-web:latest"
+  ["ns-store-shop"]="shadowweb/shop-store:latest"
+  ["ns-cluster-cloud"]="shadowweb/cloud-cluster:latest"
+  ["ns-secure-mail"]="shadowweb/mail-secure:latest"
+  ["ns-lab-dev"]="shadowweb/dev-lab:latest"
   ["registry-api"]="shadowweb/registry-api:latest"
   ["registrar-api"]="shadowweb/registrar-api:latest"
   ["postgres"]="shadowweb/postgres:latest"
@@ -220,16 +232,39 @@ build_image() {
 }
 
 build_all_images() {
-  log "Building all role images..."
-  build_image "root"
-  build_image "resolver"
-  build_image "tld"
-  build_image "sld"
-  build_image "postgres"
-  build_image "redis"
-  # Go APIs need source mounted at runtime, build from Dockerfiles in deploy/
-  build_image "registry-api"
-  build_image "registrar-api"
+  log "Checking all role images exist..."
+  local required_images=(
+    "shadowweb/root-a:latest"
+    "shadowweb/root-b:latest"
+    "shadowweb/resolver-01:latest"
+    "shadowweb/tld-x:latest"
+    "shadowweb/tld-web:latest"
+    "shadowweb/tld-shop:latest"
+    "shadowweb/tld-cloud:latest"
+    "shadowweb/tld-mail:latest"
+    "shadowweb/tld-dev:latest"
+    "shadowweb/example-x:latest"
+    "shadowweb/shop-web:latest"
+    "shadowweb/shop-store:latest"
+    "shadowweb/cloud-cluster:latest"
+    "shadowweb/mail-secure:latest"
+    "shadowweb/dev-lab:latest"
+    "shadowweb/registry-api:latest"
+    "shadowweb/registrar-api:latest"
+    "shadowweb/postgres:latest"
+    "shadowweb/redis:latest"
+  )
+  local missing=0
+  for img in "${required_images[@]}"; do
+    if ! ${PODMAN} image exists "${img}" 2>/dev/null; then
+      err "Missing image: ${img} (run: ./deploy/build-images.sh all)"
+      missing=1
+    fi
+  done
+  if [ "${missing}" -eq 1 ]; then
+    exit 1
+  fi
+  ok "All required images present"
 }
 
 # -----------------------------------------------------------------------------
@@ -285,26 +320,18 @@ deploy_container() {
 
   case "${image}" in
     *root*|*tld*|*sld*)
-      # CoreDNS-based: mount Corefile + zone
-      if [ -n "${volsrc}" ] && [ -d "${volsrc}" ]; then
-        vol_args="--volume ${volsrc}/Corefile:/etc/coredns/Corefile:ro --volume ${volsrc}/zone:/etc/coredns/zone:ro"
-        cmd="-conf /etc/coredns/Corefile"
-      fi
+      # CoreDNS-based: config baked into image, no volume mounts needed
+      cmd="-conf /etc/coredns/Corefile"
       ;;
     *resolver*)
-      # Unbound-based: mount config + root.hints
-      if [ -n "${volsrc}" ] && [ -d "${volsrc}/config" ]; then
-        vol_args="--volume ${volsrc}/config/unbound.conf:/etc/unbound/unbound.conf:ro --volume ${volsrc}/config/root.hints:/etc/unbound/root.hints:ro"
-        cmd=""
-      fi
+      # Unbound-based: config baked into image
+      cmd=""
       ;;
     *registry-api*)
-      # Go API: mount source, set env
-      vol_args="--volume ${PROJECT_ROOT}/registry/api:/app:z"
+      # Go API: config via env vars only
       cmd=""
       ;;
     *registrar-api*)
-      vol_args="--volume ${PROJECT_ROOT}/registrar/api:/app:z"
       cmd=""
       ;;
   esac
@@ -379,9 +406,9 @@ setup_role_root() {
   case "${result}" in
     main)
       if [ "${DEPLOY_MODE}" = "multi" ]; then
-        deploy_container "root-a" "${ROLE_IMAGE[root]}" "host" "${TAILSCALE_IP}" "${ROLE_VOLUME_SRC[root-a]}"
+        deploy_container "root-a" "${ROLE_IMAGE[root-a]}" "host" "${TAILSCALE_IP}" ""
       else
-        deploy_container "root-a" "${ROLE_IMAGE[root]}" "dns-net" "10.89.10.2" "${ROLE_VOLUME_SRC[root-a]}"
+        deploy_container "root-a" "${ROLE_IMAGE[root-a]}" "dns-net" "10.89.10.2" ""
       fi
       ;;
     secondary|*)
@@ -389,9 +416,9 @@ setup_role_root() {
       local cname="${_rest%%|*}"
       local cip="${_rest##*|}"
       if [ "${DEPLOY_MODE}" = "multi" ]; then
-        deploy_container "${cname}" "${ROLE_IMAGE[root]}" "host" "${TAILSCALE_IP}" "${PROJECT_ROOT}/dns/root/${cname}"
+        deploy_container "${cname}" "${ROLE_IMAGE[${cname}]}" "host" "${TAILSCALE_IP}" ""
       else
-        deploy_container "${cname}" "${ROLE_IMAGE[root]}" "dns-net" "${cip}" "${PROJECT_ROOT}/dns/root/${cname}"
+        deploy_container "${cname}" "${ROLE_IMAGE[${cname}]}" "dns-net" "${cip}" ""
       fi
       ;;
   esac
@@ -403,9 +430,9 @@ setup_role_resolver() {
   case "${result}" in
     main)
       if [ "${DEPLOY_MODE}" = "multi" ]; then
-        deploy_container "resolver-01" "${ROLE_IMAGE[resolver]}" "host" "${TAILSCALE_IP}" "${ROLE_VOLUME_SRC[resolver-01]}"
+        deploy_container "resolver-01" "${ROLE_IMAGE[resolver-01]}" "host" "${TAILSCALE_IP}" ""
       else
-        deploy_container "resolver-01" "${ROLE_IMAGE[resolver]}" "dns-net" "10.89.10.10" "${ROLE_VOLUME_SRC[resolver-01]}"
+        deploy_container "resolver-01" "${ROLE_IMAGE[resolver-01]}" "dns-net" "10.89.10.10" ""
       fi
       ;;
     secondary|*)
@@ -413,9 +440,9 @@ setup_role_resolver() {
       local cname="${_rest%%|*}"
       local cip="${_rest##*|}"
       if [ "${DEPLOY_MODE}" = "multi" ]; then
-        deploy_container "${cname}" "${ROLE_IMAGE[resolver]}" "host" "${TAILSCALE_IP}" "${PROJECT_ROOT}/dns/resolver/${cname}"
+        deploy_container "${cname}" "${ROLE_IMAGE[${cname}]:-${ROLE_IMAGE[resolver-01]}}" "host" "${TAILSCALE_IP}" ""
       else
-        deploy_container "${cname}" "${ROLE_IMAGE[resolver]}" "dns-net" "${cip}" "${PROJECT_ROOT}/dns/resolver/${cname}"
+        deploy_container "${cname}" "${ROLE_IMAGE[${cname}]:-${ROLE_IMAGE[resolver-01]}}" "dns-net" "${cip}" ""
       fi
       ;;
   esac
@@ -424,8 +451,28 @@ setup_role_resolver() {
 setup_role_tld() {
   echo ""
   echo "TLD options: x, web, shop, cloud, mail, dev"
+  echo "DEBUG: DEPLOY_TLD=[$DEPLOY_TLD]" >&2
+  if [ -n "${DEPLOY_TLD}" ]; then
+    tld="${DEPLOY_TLD}"
+    echo "  TLD: ${tld}"
+    local cname="tld-${tld}-01"
+    local cip
+    case "${tld}" in
+      x) cip="10.89.10.20" ;;
+      web) cip="10.89.10.30" ;;
+      shop) cip="10.89.10.40" ;;
+      cloud) cip="10.89.10.50" ;;
+      mail) cip="10.89.10.60" ;;
+      dev) cip="10.89.10.70" ;;
+      *) read -rp "Enter IP for ${cname}: " cip ;;
+    esac
+    echo "  Container: ${cname}"
+    echo "  IP: ${cip}"
+    local inst_img="shadowweb/tld-${tld}:latest"
+    deploy_container "${cname}" "${inst_img}" "dns-net" "${cip}" ""
+    return
+  fi
   read -rp "Enter TLD (e.g. x): " tld
-  local tldname="tld-${tld}"
   local cname="tld-${tld}-01"
   local cip
   case "${tld}" in
@@ -446,14 +493,38 @@ setup_role_tld() {
     read -rp "IP address (default: ${cip}): " input_cip
     cip="${input_cip:-${cip}}"
   fi
-  deploy_container "${cname}" "${ROLE_IMAGE[tld]}" "dns-net" "${cip}" "${PROJECT_ROOT}/dns/tld/${tldname}"
+  local inst_img="shadowweb/tld-${tld}:latest"
+  echo "DEBUG TLD: tld='$tld' cname='$cname' cip='$cip' img='$inst_img'" >&2
+  deploy_container "${cname}" "${inst_img}" "dns-net" "${cip}" ""
 }
 
 setup_role_sld() {
   echo ""
   echo "SLD options: example-x, shop-web, store-shop, cluster-cloud, secure-mail, lab-dev"
+  if [ -n "${DEPLOY_SLD}" ]; then
+    sld="${DEPLOY_SLD}"
+    echo "  SLD: ${sld}"
+    local cname="ns-${sld}"
+    local cip
+    case "${sld}" in
+      example-x) cip="10.89.10.80" ;;
+      shop-web) cip="10.89.10.81" ;;
+      store-shop) cip="10.89.10.82" ;;
+      cluster-cloud) cip="10.89.10.83" ;;
+      secure-mail) cip="10.89.10.84" ;;
+      lab-dev) cip="10.89.10.85" ;;
+      *) read -rp "Enter IP for ${cname}: " cip ;;
+    esac
+    if [ "${DEPLOY_MODE}" = "multi" ]; then
+      cip="${TAILSCALE_IP}"
+      echo "  Using Tailscale IP: ${cip}"
+    fi
+    local inst_img="shadowweb/${sld}:latest"
+    echo "DEBUG SLD: sld='$sld' cname='$cname' cip='$cip' img='$inst_img'" >&2
+    deploy_container "${cname}" "${inst_img}" "dns-net" "${cip}" ""
+    return
+  fi
   read -rp "Enter SLD (e.g. example-x): " sld
-  local cname="ns-${sld}"
   local cip
   case "${sld}" in
     example-x) cip="10.89.10.80" ;;
@@ -473,7 +544,9 @@ setup_role_sld() {
     read -rp "IP address (default: ${cip}): " input_cip
     cip="${input_cip:-${cip}}"
   fi
-  deploy_container "${cname}" "${ROLE_IMAGE[sld]}" "dns-net" "${cip}" "${PROJECT_ROOT}/dns/sld/${sld}"
+  local inst_img="shadowweb/${sld}:latest"
+  echo "DEBUG SLD: sld='$sld' cname='$cname' cip='$cip' img='$inst_img'" >&2
+  deploy_container "${cname}" "${inst_img}" "dns-net" "${cip}" ""
 }
 
 setup_role_postgres() {
@@ -579,8 +652,23 @@ cmd_up() {
   ensure_podman
   init_state
 
+  # --- Parse command-line arguments ---
+  DEPLOY_TLD=""
+  DEPLOY_SLD=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --tld) DEPLOY_TLD="$2"; shift 2 ;;
+      --sld) DEPLOY_SLD="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+
   # --- Deployment mode selection ---
-  echo ""
+  if [ -n "${DEPLOY_TLD}" ] || [ -n "${DEPLOY_SLD}" ]; then
+    DEPLOY_MODE="single"
+    ok "Deployment mode: Single Host"
+  else
+    echo ""
   echo "=================================================================="
   echo -e "${CYAN}Shadow_Web Deployment Mode${NC}"
   echo "=================================================================="
@@ -605,6 +693,7 @@ cmd_up() {
       ok "Single-host mode: Podman bridge networks"
       ;;
   esac
+  fi
 
   create_networks
   build_all_images
@@ -845,7 +934,7 @@ cmd_connect() {
 # -----------------------------------------------------------------------------
 cmd="${1:-up}"
 case "${cmd}" in
-  up)      cmd_up ;;
+  up)      cmd_up "$@" ;;
   down)    cmd_down ;;
   status)  cmd_status ;;
   connect) cmd_connect ;;
