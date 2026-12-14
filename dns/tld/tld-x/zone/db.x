@@ -24,3 +24,7 @@ ns1.test.x. IN A  10.89.20.150
 hacker.x. IN NS ns1.hacker.x.
 ns1.hacker.x. IN A  10.89.20.99
 
+
+; Delegations for SLDs under .x
+example.x.  IN  NS  ns1.example.x.
+ns1.example.x.  IN  A  10.89.10.80
