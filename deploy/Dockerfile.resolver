@@ -14,6 +14,7 @@ FROM docker.io/library/alpine:latest
 
 LABEL org.shadowweb.role="recursive-resolver"
 LABEL org.shadowweb.description="Recursive DNS resolver - run as main (resolver-01) or secondary (resolver-02, ...)"
+LABEL org.opencontainers.image.source="https://github.com/gt-ayush/Shadow_Web"
 
 RUN apk add --no-cache unbound bind-tools ca-certificates
 

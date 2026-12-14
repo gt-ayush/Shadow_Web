@@ -11,5 +11,6 @@ FROM docker.io/library/redis:7-alpine
 
 LABEL org.shadowweb.role="redis"
 LABEL org.shadowweb.description="Redis cache/queue - run for registry or any other service"
+LABEL org.opencontainers.image.source="https://github.com/gt-ayush/Shadow_Web"
 
 EXPOSE 6379/tcp

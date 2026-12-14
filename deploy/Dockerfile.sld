@@ -14,6 +14,7 @@ FROM docker.io/coredns/coredns:latest
 
 LABEL org.shadowweb.role="sld-dns"
 LABEL org.shadowweb.description="SLD DNS server - run for any second-level domain"
+LABEL org.opencontainers.image.source="https://github.com/gt-ayush/Shadow_Web"
 
 EXPOSE 53/tcp 53/udp
 

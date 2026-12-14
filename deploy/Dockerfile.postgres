@@ -14,5 +14,6 @@ FROM docker.io/library/postgres:16-alpine
 
 LABEL org.shadowweb.role="postgresql"
 LABEL org.shadowweb.description="PostgreSQL database - run for registry or any other service"
+LABEL org.opencontainers.image.source="https://github.com/gt-ayush/Shadow_Web"
 
 EXPOSE 5432/tcp

@@ -11,3 +11,4 @@ WORKDIR /root/
 COPY --from=builder /app/main .
 EXPOSE 9090
 CMD ["./main"]
+LABEL org.opencontainers.image.source="https://github.com/gt-ayush/Shadow_Web"
