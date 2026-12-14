@@ -1,0 +1,22 @@
+# =============================================================================
+# Shadow_Web — RECURSIVE RESOLVER Image
+# =============================================================================
+# One image for ALL recursive resolvers (resolver-01, resolver-02, ...).
+# Run with different unbound.conf/root.hints mounts:
+#
+#   podman run -d --name resolver-01 --ip 10.89.10.10 \
+#     -v ./dns/resolver/resolver-01/config/unbound.conf:/etc/unbound/unbound.conf:ro \
+#     -v ./dns/resolver/resolver-01/config/root.hints:/etc/unbound/root.hints:ro \
+#     shadowweb/resolver:latest
+# =============================================================================
+
+FROM docker.io/library/alpine:latest
+
+LABEL org.shadowweb.role="recursive-resolver"
+LABEL org.shadowweb.description="Recursive DNS resolver - run as main (resolver-01) or secondary (resolver-02, ...)"
+
+RUN apk add --no-cache unbound bind-tools ca-certificates
+
+EXPOSE 53/tcp 53/udp
+
+CMD ["unbound", "-d"]
