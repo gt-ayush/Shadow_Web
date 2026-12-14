@@ -12,3 +12,7 @@ $TTL 86400
 test.cloud. IN NS ns1.test.cloud.
 ns1.test.cloud. IN A  10.89.20.150
 
+
+; Delegations for SLDs under .cloud
+cluster.cloud.  IN  NS  ns1.cluster.cloud.
+ns1.cluster.cloud.  IN  A  10.89.10.83
