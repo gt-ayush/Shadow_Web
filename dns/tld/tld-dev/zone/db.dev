@@ -12,3 +12,7 @@ $TTL 86400
 test.dev. IN NS ns1.test.dev.
 ns1.test.dev. IN A  10.89.20.150
 
+
+; Delegations for SLDs under .dev
+lab.dev.  IN  NS  ns1.lab.dev.
+ns1.lab.dev.  IN  A  10.89.10.85
