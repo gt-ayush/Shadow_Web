@@ -1,0 +1,10 @@
+# Shadow_Web setup state - auto-generated
+DEPLOYED_INSTANCES=
+root-a=1
+resolver-01=1
+tld-x-01=1
+ns-example-x=1
+registry-db=1
+registry-redis=1
+registry-api=1
+registrar-api=1
