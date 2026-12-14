@@ -1,0 +1,18 @@
+# =============================================================================
+# Shadow_Web — POSTGRESQL Image
+# =============================================================================
+# One image for PostgreSQL. Run multiple instances with different env:
+#
+#   podman run -d --name registry-db --ip 10.89.20.10 \
+#     -e POSTGRES_USER=registry_admin \
+#     -e POSTGRES_PASSWORD=secure_registry_password \
+#     -e POSTGRES_DB=tld_registry \
+#     shadowweb/postgres:latest
+# =============================================================================
+
+FROM docker.io/library/postgres:16-alpine
+
+LABEL org.shadowweb.role="postgresql"
+LABEL org.shadowweb.description="PostgreSQL database - run for registry or any other service"
+
+EXPOSE 5432/tcp
