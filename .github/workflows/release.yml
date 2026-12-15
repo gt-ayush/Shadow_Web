@@ -11,6 +11,7 @@ on:
 env:
   REGISTRY: ghcr.io
   REGISTRY_OWNER: ${{ github.repository_owner }}
+  PACKAGE_NAME: shadow-web
 
 jobs:
   build-and-publish:
@@ -45,7 +46,7 @@ jobs:
           chmod +x ./deploy/build-images.sh
           ./deploy/build-images.sh all
 
-      - name: Publish images to GHCR
+      - name: Publish images as tags under one package
         run: |
           IMAGES=(
             root-a root-b resolver-01
@@ -55,16 +56,16 @@ jobs:
           )
           VERSION=${{ steps.get_version.outputs.version }}
           for IMG in "${IMAGES[@]}"; do
-            ghcr_img="${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:${VERSION}"
+            ghcr_img="${REGISTRY}/${REGISTRY_OWNER}/${PACKAGE_NAME}:${IMG}-${VERSION}"
             docker tag "shadowweb/${IMG}:latest" "${ghcr_img}"
             docker push "${ghcr_img}"
-            docker tag "shadowweb/${IMG}:latest" "${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:latest"
-            docker push "${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:latest"
-            echo "Published: ${REGISTRY}/${REGISTRY_OWNER}/shadow-web/${IMG}:${VERSION}"
+            docker tag "shadowweb/${IMG}:latest" "${REGISTRY}/${REGISTRY_OWNER}/${PACKAGE_NAME}:${IMG}-latest"
+            docker push "${REGISTRY}/${REGISTRY_OWNER}/${PACKAGE_NAME}:${IMG}-latest"
+            echo "Published: ${ghcr_img}"
           done
 
       - name: Show published images
         run: |
           echo "Published images for release ${{ steps.get_version.outputs.version }}"
-          echo "Registry: ${REGISTRY}/${REGISTRY_OWNER}/shadow-web/"
-          docker images --format "{{.Repository}}:{{.Tag}}" | grep "shadow-web/" || true
+          echo "Registry: ${REGISTRY}/${REGISTRY_OWNER}/${PACKAGE_NAME}"
+          docker images --format "{{.Repository}}:{{.Tag}}" | grep "shadow-web" || true
